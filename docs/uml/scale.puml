@@ -1,0 +1,61 @@
+
+@startuml scale
+title Personal Data Safety - Масштабирование нагрузки x10
+
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam linetype ortho
+skinparam nodesep 55
+skinparam ranksep 65
+
+skinparam rectangle {
+    BackgroundColor #7294C9
+    FontColor white
+    BorderColor #4D6FA5
+}
+
+skinparam database {
+    BackgroundColor #476A9E
+    FontColor white
+}
+
+actor "Пользователи\n100 000 в сутки" as User
+
+rectangle "Load Balancer\nHTTPS + Rate Limiting" as LB
+
+node "Node.js / Express\n3 экземпляра" as Backend {
+    rectangle "API 1" as API1
+    rectangle "API 2" as API2
+    rectangle "API 3" as API3
+}
+
+database "PostgreSQL / Supabase\nОбщий кэш и статистика" as DB
+
+rectangle "XposedOrNot API\nВнешний сервис" as External
+
+User --> LB : HTTPS
+LB --> Backend : Распределение запросов
+
+Backend --> DB : SQL
+Backend --> External : Cache miss
+
+note bottom of Backend
+Горизонтальное масштабирование
+3 независимых экземпляра API
+end note
+
+note bottom of DB
+Email cache: 12 часов
+Domain cache: 24 часа
+Статистика: 6 лет
+Общий пул соединений
+end note
+
+note bottom of External
+Rate limits и задержки
+внешнего сервиса
+end note
+
+@enduml
