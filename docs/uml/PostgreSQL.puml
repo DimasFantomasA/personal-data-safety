@@ -1,0 +1,63 @@
+@startuml schema
+title Схема PostgreSQL приложения
+skinparam defaultFontName DejaVu Sans
+skinparam linetype ortho
+skinparam roundcorner 6
+skinparam class {
+  BackgroundColor #FFF8E8
+  BorderColor #C4A35A
+  HeaderBackgroundColor #1168BD
+  HeaderFontColor white
+}
+
+entity "domain_summary_cache\n(public)" as domain_cache {
+  * domain : TEXT
+  --
+  breach_count : INTEGER
+  expires_at : TIMESTAMPTZ
+}
+
+entity "daily_check_counts\n(public)" as daily_counts {
+  * check_date : DATE
+  * check_type : TEXT
+  * outcome : TEXT
+  --
+  count : BIGINT
+}
+
+entity "email_check_cache\n(app_private)" as email_cache {
+  * email_key : TEXT
+  --
+  result : JSONB
+  expires_at : TIMESTAMPTZ
+}
+
+note bottom of domain_cache
+  PRIMARY KEY (domain)
+  Срок действия сводки — 24 часа.
+end note
+
+note bottom of daily_counts
+  Составной PRIMARY KEY:
+  (check_date, check_type, outcome)
+  check_type: email | domain
+  outcome: found | not_found | error
+  Дата счётчика задаётся в UTC.
+end note
+
+note bottom of email_cache
+  PRIMARY KEY (email_key)
+  email_key = HMAC-SHA-256(email, EMAIL_CACHE_SECRET)
+  Срок действия результата — 12 часов.
+  Исходный email в таблице не хранится.
+end note
+
+note top of daily_counts
+  Таблицы не связаны внешними ключами:
+  каждая хранит независимые кэшированные
+  или агрегированные данные.
+  Просроченные записи email удаляет
+  задача Supabase delete-expired-email-cache
+  с периодичностью 15 минут.
+end note
+@enduml
