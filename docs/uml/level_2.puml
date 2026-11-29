@@ -1,0 +1,56 @@
+@startuml c4-container
+title C4. Уровень 2. Контейнеры
+skinparam defaultFontName DejaVu Sans
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam padding 6
+skinparam rectangle {
+  BackgroundColor #438DD5
+  FontColor white
+  BorderColor #2E6295
+}
+skinparam database {
+  BackgroundColor #2E6295
+  FontColor white
+  BorderColor #1B456B
+}
+skinparam node {
+  BackgroundColor #FFFFFF
+  FontColor #333333
+  BorderColor #1168BD
+}
+
+rectangle "Пользователь\nчеловек" as User #08427B
+
+node "Устройство пользователя" {
+  rectangle "Браузер\nHTML, CSS, JavaScript\nформы и отображение результатов" as Browser #08427B
+}
+
+node "Personal Data Safety" {
+  rectangle "Express API\nNode.js\nHTTP :3000\n/api/health\nPOST /api/email/check\nPOST /api/domain/summary\nраздача статических файлов docs/" as API
+}
+
+database "Supabase PostgreSQL\nкэш и дневные счётчики" as DB
+
+rectangle "XposedOrNot REST API\n/v1/check-email\n/v1/breach-analytics" as XONRest #6B6B6B
+rectangle "XposedOrNot MCP\ndomain_breach_summary" as XONMcp #6B6B6B
+
+User --> Browser : ввод данных и просмотр
+Browser --> API : HTTP: загрузка интерфейса\nи JSON-запросы
+API --> DB : SQL через pg
+API --> XONRest : HTTPS GET\nпроверка email и детали утечек
+API --> XONMcp : HTTPS POST / JSON-RPC\nсводка по домену
+
+note bottom of DB
+  domain_summary_cache — сводки доменов, TTL 24 часа.
+  app_private.email_check_cache — результат и HMAC-ключ,
+  TTL 12 часов; исходный email не хранится.
+  daily_check_counts — обезличенные счётчики.
+end note
+
+legend right
+  Интерфейс — статические файлы из docs/,
+  которые Express раздаёт через express.static.
+  Redis и отдельный сервер кэша в проекте не используются.
+endlegend
+@enduml

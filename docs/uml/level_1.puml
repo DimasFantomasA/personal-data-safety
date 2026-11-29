@@ -1,0 +1,30 @@
+@startuml c4-context
+title C4. Уровень 1. Контекст системы
+skinparam defaultFontName DejaVu Sans
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam padding 8
+skinparam rectangle {
+  FontColor white
+}
+skinparam database {
+  FontColor white
+}
+
+rectangle "Пользователь\nчеловек, проверяющий свои данные" as User #08427B
+rectangle "Проверка безопасности личных данных\n<size:12>веб-приложение: проверка email и сводок по доменам</size>" as System #1168BD
+rectangle "XposedOrNot\n<size:12>внешний сервис: REST API и MCP</size>" as XON #6B6B6B
+database "Supabase\n<size:12>управляемая PostgreSQL</size>" as DB #6B6B6B
+
+User -right-> System : вводит email или домен\nи просматривает результат
+System -down-> XON : HTTPS: проверка email,\nистория утечек и сводка домена
+System -down-> DB : SQL: кэш результатов\nи обезличенные счётчики
+
+legend right
+  Тёмно-синий — пользователь.
+  Синий — разрабатываемая система.
+  Серый — внешние сервисы и хранилище.
+  Введённый email передаётся XposedOrNot,
+  но не сохраняется в базе в открытом виде.
+endlegend
+@enduml
